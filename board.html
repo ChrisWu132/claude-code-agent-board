@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent Board</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%2325221c'/%3E%3Cpath d='M3 4h8v2H3zM5 7h8v2H5zM3 10h8v2H3z' fill='%23f4f1ea'/%3E%3C/svg%3E">
+<style>
+:root{color-scheme:light;--bg:#f3f1ec;--card:#fcfbf8;--raise:#e9e6df;--ink:#25231f;--soft:#57534a;--mute:#6f6a60;--line:rgba(37,35,31,.14);--need:#a33a2a;--go:#356a48;--stuck:#8a5a0c;--stuck-bg:#f3e4c2;--sans:system-ui,-apple-system,"Segoe UI",sans-serif;--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+.app{max-width:1040px;margin:0 auto;padding:24px 32px 64px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+h1{font-size:18px;font-weight:600;margin:0;display:flex;align-items:center;gap:8px}
+h1 svg{width:20px;height:20px;flex:none}
+#summary{margin:0;color:var(--soft);font-variant-numeric:tabular-nums;margin-right:auto}
+#summary b{font-weight:600;color:var(--need)}
+form{display:flex;gap:8px;margin:0}
+input,select,button{font:inherit;color:inherit;border-radius:8px;min-height:36px}
+input,select{border:1px solid var(--line);background:var(--card);padding:0 12px;min-width:0}
+input::placeholder{color:var(--mute)}
+button{border:1px solid var(--line);background:var(--card);padding:0 12px;cursor:pointer;white-space:nowrap}
+button:hover{background:var(--raise)}
+button.primary{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+button.primary:hover{background:#000}
+button:disabled{opacity:.5;cursor:default}
+a{color:inherit;text-underline-offset:3px}
+a.button{display:inline-flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);text-decoration:none}
+a.button:hover{background:var(--raise)}
+a.button.primary{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+a.button.primary:hover{background:#000}
+.offer{margin-top:16px;padding:16px;border:1px dashed var(--line);border-radius:8px}
+.offer .m{margin:0 0 4px;color:var(--mute);font:13px var(--mono)}
+:focus-visible{outline:2px solid var(--need);outline-offset:2px}
+#banner{margin:16px 0 0;padding:12px 16px;border-radius:8px;background:var(--stuck-bg);color:#4d3204}
+h2{font-size:14px;font-weight:600;margin:32px 0 8px;display:flex;gap:8px;align-items:baseline}
+h2 span{color:var(--mute);font-weight:400;font-variant-numeric:tabular-nums}
+ul{list-style:none;margin:0;padding:0}
+/* One strip per thing, like the paper strips in a control tower. A strip pulled out of line needs you. */
+.strip{display:grid;grid-template-columns:152px minmax(0,1fr) 72px;background:var(--card);border:1px solid var(--line);border-radius:8px;margin-bottom:8px;overflow:hidden}
+.need .strip{margin-left:16px;margin-right:-16px}
+.cell{padding:12px 16px;min-width:0}
+.who{font:13px/1.45 var(--mono);border-right:1px solid var(--line);overflow-wrap:anywhere}
+.who small{display:block;margin-top:4px;font-size:12px;opacity:.8}
+.need .who{background:var(--need);border-color:var(--need);color:#fff}
+.go .who::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--go);margin-right:8px}
+.hold .who{background:var(--stuck-bg);color:#4d3204}
+.title{margin:0;font-weight:600;overflow-wrap:anywhere}
+.title .n{color:var(--mute);font-weight:400;margin-right:8px;font-variant-numeric:tabular-nums}
+.what{margin:4px 0 0;color:var(--soft);overflow-wrap:anywhere}
+.what b{font-weight:600;color:var(--ink)}
+.cmd{font:13px/1.55 var(--mono)}
+.cell form,.actions{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px}
+.cell form input{flex:1 1 240px}
+time{padding:12px 16px 12px 0;text-align:right;color:var(--mute);font:13px/1.45 var(--mono);white-space:nowrap}
+.calm{color:var(--mute);margin:0;padding:12px 0}
+.idle{color:var(--mute);margin:24px 0 0;overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 32px}
+.rows li{display:flex;gap:8px;align-items:baseline;padding:8px 0;border-bottom:1px solid var(--line);min-width:0}
+.rows .n{color:var(--mute);font:13px var(--mono);flex:none;width:28px}
+.rows .t{min-width:0;flex:1;overflow-wrap:anywhere}
+.rows .m{color:var(--mute);font-size:13px;flex:none}
+.projects{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.projects button{display:flex;gap:8px;align-items:center}
+.projects button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.projects b{font-weight:600;background:var(--need);color:#fff;border-radius:4px;padding:0 6px;font-size:12px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(max-width:640px){
+  .app{padding:16px 16px 48px}
+  .strip{grid-template-columns:minmax(0,1fr) auto}
+  .who{grid-column:1;border-right:0;padding:8px 12px}
+  .who small{display:inline;margin:0 0 0 8px}
+  time{grid-column:2;grid-row:1;padding:8px 12px 0 0}
+  .need time{background:var(--need);color:#fff;padding-left:12px}
+  .hold time{background:var(--stuck-bg);color:#4d3204;padding-left:12px}
+  .body{grid-column:1 / -1;padding:8px 12px 12px}
+  .need .strip{margin-left:8px;margin-right:-8px}
+  .two{grid-template-columns:1fr}
+  header form{width:100%}
+  header form input{flex:1}
+  input,select,button,a.button{min-height:44px;font-size:16px}
+}
+</style>
+<div class="app">
+<header>
+  <h1><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="3" width="12" height="3.5" rx="1" fill="#25231f"/><rect x="6" y="8.250" width="12" height="3.5" rx="1" fill="#a33a2a"/><rect x="2" y="13.5" width="12" height="3.5" rx="1" fill="#25231f"/></svg><span id="name">Agent Board</span></h1>
+  <p id="summary">Loading</p>
+  <form id="add"><select name="project" aria-label="Project" hidden></select><input name="title" aria-label="New task" placeholder="New task for the queue" autocomplete="off" maxlength="140" data-key="add"><button>Add task</button></form>
+</header>
+<div id="banner" role="status" hidden></div>
+<nav class="projects" aria-label="Projects" hidden></nav>
+<main id="screen"></main>
+<p class="sr" aria-live="polite" id="say"></p>
+</div>
+<script>
+const api = window.BOARD_API || {
+  async state() { return (await fetch('/api/state')).json() },
+  async act(body) {
+    const res = await fetch('/api/act', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+    if (!res.ok) throw new Error((await res.json()).error)
+  },
+}
+const $ = (selector) => document.querySelector(selector)
+const drafts = new Map()
+const sendingBack = new Set()
+let state = null
+let shownJson = ''
+let only = ''
+let waitingBefore = null
+const said = (key) => { try { return localStorage.getItem(`no:${key}`) } catch { return null } }
+
+// Everything from your AI goes in as text, never as HTML.
+function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag)
+  for (const [key, value] of Object.entries(props)) {
+    if (value === undefined || value === false) continue
+    if (key.startsWith('on')) el.addEventListener(key.slice(2), value)
+    else el.setAttribute(key, value === true ? '' : value)
+  }
+  el.append(...children.filter((c) => c !== false && c !== undefined && c !== ''))
+  return el
+}
+
+const ago = (since) => {
+  const s = Math.max(0, Math.round((Date.now() - Date.parse(since)) / 1000))
+  if (s < 60) return `${s}s`
+  if (s < 3600) return `${Math.floor(s / 60)} min`
+  if (s < 86400) return `${Math.floor(s / 3600)} h`
+  return `${Math.floor(s / 86400)} d`
+}
+
+const busy = new Set()
+
+async function act(body, control) {
+  // A second click or Enter while the first is on its way does nothing, even if the screen redrew.
+  const what = JSON.stringify([body.do, body.project, body.id, body.do === 'add' ? body.text : ''])
+  if (busy.has(what)) return false
+  busy.add(what)
+  if (control) control.disabled = true
+  try {
+    await api.act(body)
+    banner('')
+    return true
+  } catch (error) {
+    banner(error.message)
+    return false
+  } finally {
+    shownJson = ''
+    await refresh()
+    busy.delete(what)
+    if (control) control.disabled = false
+  }
+}
+
+function banner(text) {
+  $('#banner').textContent = text
+  $('#banner').hidden = !text
+}
+
+const button = (label, item, what, extra = {}) =>
+  h('button', { type: 'button', 'data-key': `${item.key}:${what}`, ...extra, onclick: (e) => act({ do: what, id: item.id, project: item.project }, e.target) }, label)
+
+function replyForm(item, what, placeholder, send) {
+  const input = h('input', { 'aria-label': `${placeholder}, task ${item.id}`, placeholder, autocomplete: 'off', 'data-key': `${item.key}:text` })
+  input.value = drafts.get(input.dataset.key) || ''
+  input.addEventListener('input', () => drafts.set(input.dataset.key, input.value))
+  const submit = h('button', { class: 'primary' }, send)
+  return h('form', {
+    async onsubmit(e) {
+      e.preventDefault()
+      if (!input.value.trim() || submit.disabled) return
+      const key = input.dataset.key
+      if (await act({ do: what, id: item.id, project: item.project, q: item.q, text: input.value }, submit)) {
+        drafts.delete(key)
+        sendingBack.delete(item.key)
+      }
+    },
+  }, input, submit)
+}
+
+// Addresses your AI hands in can be opened. Only whole https addresses, and still as text.
+const linked = (text) => String(text).split(/(https:\/\/[^\s<>"'`]*[^\s<>"'`.,;:!?)\]])/).map((part, i) => (i % 2 ? h('a', { href: part, target: '_blank', rel: 'noopener noreferrer' }, part) : part))
+
+// One quiet strip, only in a project that is a web game. "No" is remembered in this browser.
+function offers(items) {
+  return items.filter((o) => !said(`${o.project || state.board}:${o.key}`)).map((o) => {
+    const no = h('button', { type: 'button', 'data-key': `${o.key}:no`, onclick: () => { try { localStorage.setItem(`no:${o.project || state.board}:${o.key}`, '1') } catch {} render() } }, o.kind === 'keep' ? 'Dismiss' : 'Not for this game')
+    const words = o.kind === 'keep'
+      ? [h('p', { class: 'title' }, `The free link to your game ${o.closed ? 'closed' : 'closes'} on ${o.closes}`),
+        h('p', { class: 'what' }, `${o.closed ? 'The game and its top 10 are deleted 30 days after that.' : 'After that friends cannot open it.'} $9 once keeps the same link and the same top 10 for a year. If you kept it already, dismiss this.`),
+        h('div', { class: 'actions' }, h('a', { class: 'button primary', href: o.page, target: '_blank', rel: 'noopener noreferrer', 'data-key': `${o.key}:page` }, 'Open your private page'), no)]
+      : [h('p', { class: 'title' }, 'Want friends to play it?'),
+        h('p', { class: 'what' }, 'Your AI can put this game online and hand you a link. Friends need no account, not even for the top 10. The game files go to our server and anyone with the link can play. Free for 7 days, then $9 once if you want to keep it for a year.'),
+        h('div', { class: 'actions' }, h('button', { type: 'button', 'data-key': `${o.key}:yes`, onclick: (e) => act({ do: 'share', project: o.project }, e.target) }, 'Add it to the queue'), no, h('a', { class: 'button', href: 'https://anvolworks.com/kits/go/game-link', target: '_blank', rel: 'noopener noreferrer', 'data-key': `${o.key}:how` }, 'How it works'))]
+    return h('section', { class: 'offer' }, o.projectName && h('p', { class: 'm' }, o.projectName), ...words)
+  })
+}
+
+const LABEL = {
+  prompt: 'Answer in its terminal. ', ask: 'Asks: ', check: 'Ready to check: ', stopped: 'Stopped without handing in: ', reply: '',
+  blocked: 'Blocked: ', gone: '', error: 'Error: ', quiet: '', working: '', task: '',
+}
+
+function actions(item) {
+  if (item.kind === 'ask') return replyForm(item, 'answer', 'Your reply', 'Send reply')
+  if (item.kind === 'check') {
+    if (sendingBack.has(item.key)) return replyForm(item, 'reopen', 'What is wrong', 'Send back')
+    return h('div', { class: 'actions' },
+      button('Accept', item, 'accept', { class: 'primary' }),
+      h('button', { type: 'button', 'data-key': `${item.key}:back`, onclick: () => { sendingBack.add(item.key); render(); document.querySelector(`[data-key="${item.key}:text"]`).focus() } }, 'Send back'))
+  }
+  if (item.id && ['stopped', 'gone', 'blocked', 'error', 'quiet'].includes(item.kind)) {
+    return h('div', { class: 'actions' }, button('Put back in queue', item, 'release'))
+  }
+  return false
+}
+
+function strip(item) {
+  const command = item.kind === 'working' && item.text?.startsWith('$ ')
+  return h('li', { class: 'strip' },
+    h('div', { class: 'cell who' }, item.who || 'no one', item.projectName && h('small', {}, item.projectName)),
+    h('div', { class: 'cell body' },
+      h('p', { class: 'title' }, item.id && h('span', { class: 'n' }, `#${item.id}`), item.title || 'Not on the board yet'),
+      item.text && h('p', { class: `what${command ? ' cmd' : ''}` }, LABEL[item.kind] && h('b', {}, LABEL[item.kind]), ...linked(item.text)),
+      actions(item)),
+    h('time', { 'data-since': item.since, datetime: item.since }, ago(item.since)))
+}
+
+function section(title, items, tone, empty) {
+  if (!items.length && !empty) return false
+  return h('section', { class: tone },
+    h('h2', {}, title, h('span', {}, String(items.length))),
+    items.length ? h('ul', {}, ...items.map(strip)) : h('p', { class: 'calm' }, empty))
+}
+
+const row = (t, meta) => h('li', {}, h('span', { class: 'n' }, `#${t.id}`), h('span', { class: 't' }, t.title, t.note && h('span', { class: 'm' }, ` (${t.note})`)), t.projectName && h('span', { class: 'm' }, t.projectName), meta && h('span', { class: 'm' }, meta))
+
+function render() {
+  const focused = document.activeElement?.dataset?.key
+  const caret = document.activeElement?.selectionStart
+  const pick = (items) => (only ? items.filter((i) => i.project === only) : items)
+  const [waiting, working, stuck, idle, queue, done] = ['waiting', 'working', 'stuck', 'idle', 'queue', 'done'].map((k) => pick(state[k]))
+  const nothing = ![waiting, working, stuck, idle, queue, done].some((l) => l.length)
+
+  $('#name').textContent = state.name
+  $('#summary').replaceChildren(
+    waiting.length ? h('b', {}, `${waiting.length} waiting on you`) : 'Nothing needs you',
+    `, ${working.length} working, ${stuck.length} stuck`)
+  document.title = `${waiting.length ? `(${waiting.length}) ` : ''}${state.name} · Agent Board`
+
+  const select = $('#add select')
+  select.hidden = !state.projects
+  $('.projects').hidden = !state.projects
+  if (state.projects) {
+    const chosen = select.value
+    select.replaceChildren(...state.projects.map((p) => h('option', { value: p.id }, p.name)))
+    select.value = only || chosen || state.projects[0]?.id || ''
+    const tab = (id, name, count) => h('button', { type: 'button', 'aria-pressed': String(only === id), 'data-key': `tab:${id}`, onclick: () => { only = id; render() } }, name, count > 0 && h('b', {}, String(count)))
+    $('.projects').replaceChildren(tab('', 'All projects', state.waiting.length), ...state.projects.map((p) => tab(p.id, p.name, state.waiting.filter((i) => i.project === p.id).length)))
+  }
+
+  $('#screen').replaceChildren(...[
+    nothing && h('p', { class: 'calm' }, 'Nothing here yet. Add a task above, or start Claude Code in this folder and it shows up here.'),
+    !nothing && section('Waiting on you', waiting, 'need', 'Nothing. Your AIs can carry on without you'),
+    ...offers(pick(state.offer || [])),
+    section('Working', working, 'go'),
+    section('Stuck', stuck, 'hold'),
+    idle.length > 0 && h('p', { class: 'idle' }, `Open and idle: ${idle.map((i) => (i.projectName ? `${i.who} in ${i.projectName}` : i.who)).join(', ')}`),
+    (queue.length > 0 || done.length > 0) && h('div', { class: 'two' },
+      h('section', {}, h('h2', {}, 'Next in the queue', h('span', {}, String(queue.length))), h('ul', { class: 'rows' }, ...queue.map((t) => row(t)))),
+      h('section', {}, h('h2', {}, 'Accepted', h('span', {}, String(done.length))), h('ul', { class: 'rows' }, ...done.map((t) => row(t, ago(t.at)))))),
+    state.broken.length > 0 && h('p', { class: 'idle' }, `Could not read: ${state.broken.join(', ')}. Fix the header at the top of the file`),
+    state.elsewhere?.length > 0 && h('p', { class: 'idle' }, `Sessions in folders without a board: ${state.elsewhere.join(', ')}`),
+  ].filter(Boolean))
+
+  if (focused) {
+    const again = document.querySelector(`[data-key="${CSS.escape(focused)}"]`)
+    again?.focus({ preventScroll: true })
+    if (again && typeof caret === 'number') again.setSelectionRange(caret, caret)
+  }
+  if (waitingBefore !== null && state.waiting.length > waitingBefore) $('#say').textContent = `${state.waiting.length} waiting on you`
+  waitingBefore = state.waiting.length
+}
+
+async function refresh() {
+  let next
+  try { next = await api.state() } catch {
+    banner('The board server has stopped, so this screen is old. Run the board\'s "open" command again.')
+    shownJson = 'lost'
+    return
+  }
+  if (next.error) return banner(next.error)
+  if (shownJson === 'lost') banner('')
+  state = next
+  const json = JSON.stringify(next)
+  if (json !== shownJson) { shownJson = json; render() }
+}
+
+$('#add').addEventListener('submit', async (e) => {
+  e.preventDefault()
+  const { title, project } = e.target.elements
+  const submit = e.target.querySelector('button')
+  if (!title.value.trim() || submit.disabled) return
+  if (await act({ do: 'add', text: title.value, project: state.projects ? project.value : undefined }, submit)) title.value = ''
+})
+setInterval(() => { for (const t of document.querySelectorAll('time[data-since]')) t.textContent = ago(t.dataset.since) }, 5000)
+setInterval(refresh, 2000)
+refresh()
+</script>
+</html>
